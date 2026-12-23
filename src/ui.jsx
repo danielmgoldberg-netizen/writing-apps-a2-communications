@@ -1,125 +1,65 @@
-import { useState } from "react";
+import { CATEGORY, PARAGRAPHS } from "./data.js";
 
-export function ScoreRing({ score, max = 100 }) {
-  const radius = 40;
-  const circumference = 2 * Math.PI * radius;
-  const progress = Math.max(0, Math.min(1, score / max));
-  const offset = circumference * (1 - progress);
-  const color = score >= max * 0.9 ? "#2D5043" : score >= max * 0.7 ? "#7A6B2A" : "#B85C38";
+const tone = color => ({ "--c": color });
+
+// The exam's 100 points drawn to scale: a map of the report on the first screens.
+export function PointsMap() {
   return (
-    <div style={{ position: "relative", width: 108, height: 108, flexShrink: 0 }}>
-      <svg width="108" height="108" viewBox="0 0 108 108">
-        <circle cx="54" cy="54" r={radius} fill="none" stroke="#E8E0D0" strokeWidth="7" />
-        <circle
-          cx="54" cy="54" r={radius} fill="none" stroke={color} strokeWidth="7"
-          strokeDasharray={circumference} strokeDashoffset={offset}
-          strokeLinecap="round" transform="rotate(-90 54 54)"
-          style={{ transition: "stroke-dashoffset 0.6s ease, stroke 0.3s ease" }}
-        />
-      </svg>
-      <div style={{
-        position: "absolute", inset: 0, display: "flex",
-        alignItems: "center", justifyContent: "center", flexDirection: "column",
-        fontFamily: "'Fraunces', serif"
-      }}>
-        <div style={{ fontSize: 30, fontWeight: 600, color: "#1F1B16", lineHeight: 1 }}>{score}</div>
-        <div style={{ fontSize: 11, color: "#6B5D54", marginTop: 2, fontFamily: "'Plus Jakarta Sans', sans-serif", letterSpacing: "0.05em" }}>OF {max}</div>
-      </div>
+    <div className="strip map" aria-label="How the 100 points are divided">
+      {PARAGRAPHS.map(p => (
+        <div key={p.key} style={{ flex: p.pts, background: CATEGORY[p.key].color }}><span>{p.title}</span><b>{p.pts}<small>points</small></b></div>
+      ))}
+      <div style={{ flex: 25, background: "#000" }}><span>References, presentation and language</span><b>25<small>points</small></b></div>
     </div>
   );
 }
 
-export function CategoryBar({ label, score, max }) {
-  const pct = max > 0 ? (score / max) * 100 : 0;
-  const earned = score === max;
+// The same strip, filled with the points the student earned.
+export function ScoreStrip({ scores }) {
   return (
-    <div style={{ marginBottom: 9 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 4 }}>
-        <span style={{ fontSize: 13, color: "#1F1B16", fontWeight: 500 }}>{label}</span>
-        <span style={{
-          fontSize: 12, color: earned ? "#2D5043" : "#8A6F30",
-          fontVariantNumeric: "tabular-nums", fontWeight: 500
-        }}>
-          {score} / {max}
-        </span>
+    <div style={{ display: "grid", gap: 12 }}>
+      <div className="strip score" aria-hidden="true">
+        {Object.entries(CATEGORY).map(([k, c]) => (
+          <div key={k} style={{ flex: c.max, ...tone(c.color) }}><i style={{ width: `${(scores[k] / c.max) * 100}%` }} /></div>
+        ))}
       </div>
-      <div style={{ height: 6, background: "#EFE7D6", borderRadius: 3, overflow: "hidden" }}>
-        <div style={{
-          height: "100%", width: `${pct}%`,
-          background: earned ? "#2D5043" : "#C99452",
-          transition: "width 0.5s ease"
-        }} />
-      </div>
+      <ul className="legend">
+        {Object.entries(CATEGORY).map(([k, c]) => <li key={k} style={tone(c.color)}><span>{c.label}</span><b>{scores[k]} / {c.max}</b></li>)}
+      </ul>
     </div>
   );
 }
 
-export function Collapsible({ title, subtitle, children, defaultOpen = false }) {
-  const [open, setOpen] = useState(defaultOpen);
+export function Pips({ score }) {
   return (
-    <div className="a2-collapse">
-      <button className="a2-collapse-head" onClick={() => setOpen(o => !o)} type="button">
-        <span>
-          {title}
-          {subtitle && <span style={{ color: "#8A7B6A", fontWeight: 400 }}> · {subtitle}</span>}
-        </span>
-        <span className="a2-collapse-icon">{open ? "–" : "+"}</span>
-      </button>
-      {open && <div className="a2-collapse-body">{children}</div>}
+    <span className="pips" role="img" aria-label={`${score} out of 5`}>
+      {[1, 2, 3, 4, 5].map(n => <i key={n} className={n <= score ? "on" : ""} />)}
+      <b className="num">{score}/5</b>
+    </span>
+  );
+}
+
+export function Note({ issue, showLabel }) {
+  const c = CATEGORY[issue.category];
+  return (
+    <div className="note" style={tone(c.color)}>
+      {showLabel && <strong style={{ color: c.color }}>{c.label}</strong>}
+      <span>{issue.what}</span>
+      {issue.hint && <span className="muted"><strong>Hint:</strong> {issue.hint}</span>}
     </div>
   );
 }
 
-export function ParaCheckCard({ state, paraNum }) {
+export function CheckNote({ state, num }) {
   if (!state) return null;
   return (
-    <div style={{
-      padding: "12px 14px", marginBottom: 10, borderRadius: 8,
-      background: "#EDF3FA", border: "1px solid #BCD3EC"
-    }}>
-      <div style={{
-        fontSize: 11, textTransform: "uppercase", letterSpacing: "0.06em",
-        color: "#2C5A87", fontWeight: 700, marginBottom: 6
-      }}>
-        🔎 Quick check for paragraph {paraNum} (not an attempt)
-      </div>
-      {state.loading && <div style={{ fontSize: 13, color: "#2C5A87" }}><span className="mit-spin blue" /> Reading your paragraph…</div>}
-      {state.error && <div style={{ fontSize: 13, color: "#7A3818" }}>{state.error}</div>}
-      {state.data && state.data.observations && (
-        <div style={{ display: "grid", gap: 8 }}>
-          {state.data.observations.map((o, i) => (
-            <div key={i} style={{ fontSize: 13, color: "#1F2A36", lineHeight: 1.5 }}>
-              <div>{o.what}</div>
-              {o.hint && <div style={{ color: "#3A5266", fontStyle: "italic" }}>💡 {o.hint}</div>}
-            </div>
-          ))}
-        </div>
-      )}
+    <div className="note tight" style={{ gap: 10 }} aria-live="polite">
+      <strong>Quick check of paragraph {num}. This does not count as an attempt.</strong>
+      {state.loading && <span><span className="spin" /> Reading your paragraph…</span>}
+      {state.error && <span>{state.error}</span>}
+      {state.data && state.data.observations.map((o, i) => (
+        <span key={i}>{o.what}{o.hint && <span className="muted"><br /><strong>Hint:</strong> {o.hint}</span>}</span>
+      ))}
     </div>
   );
 }
-
-export const kickerStyle = {
-  fontSize: 11,
-  textTransform: "uppercase",
-  letterSpacing: "0.07em",
-  color: "#6B5D54",
-  fontWeight: 700,
-  margin: "14px 0 6px"
-};
-
-export const pageWrap = {
-  minHeight: "100vh",
-  background: "#FAF6ED",
-  padding: "28px 20px 60px",
-  fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
-  color: "#1F1B16"
-};
-
-export const welcomeH = {
-  fontFamily: "'Fraunces', serif",
-  fontSize: 21,
-  fontWeight: 500,
-  color: "#1F1B16",
-  margin: "0 0 12px 0"
-};

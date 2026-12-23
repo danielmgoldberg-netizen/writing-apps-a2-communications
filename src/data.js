@@ -66,13 +66,13 @@ export const GENERAL = [
 ];
 
 export const CATEGORY = {
-  p1: { label: "Paragraph 1", max: 20, emoji: "📄", color: "#B85C38" },
-  p2: { label: "Paragraph 2", max: 20, emoji: "📊", color: "#2D5043" },
-  p3: { label: "Paragraph 3", max: 20, emoji: "📣", color: "#5A4A8A" },
-  p4: { label: "Paragraph 4", max: 15, emoji: "🧭", color: "#7A6B2A" },
-  references: { label: "References (APA)", max: 5, emoji: "📚", color: "#2D6E7E" },
-  presentation: { label: "Presentation", max: 5, emoji: "🧩", color: "#8A6F30" },
-  language: { label: "Language", max: 15, emoji: "✏️", color: "#8A3F5A" }
+  p1: { label: "1. Introduction", max: 20, color: "#1f3fe0" },
+  p2: { label: "2. Research insights", max: 20, color: "#d42f1c" },
+  p3: { label: "3. Campaign strategy", max: 20, color: "#007a55" },
+  p4: { label: "4. Possible challenges and future directions", max: 15, color: "#7526cf" },
+  references: { label: "References (APA)", max: 5, color: "#3a3d42" },
+  presentation: { label: "Presentation", max: 5, color: "#3a3d42" },
+  language: { label: "Language", max: 15, color: "#3a3d42" }
 };
 
 // ── SOURCES ─────────────────────────────────────────────────────────────────
