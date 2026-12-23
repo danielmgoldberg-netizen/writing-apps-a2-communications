@@ -11,9 +11,12 @@ export const TASK = {
   brief:
     "You work for an Israeli consulting agency that designs public campaigns. Your client is the Israeli Ministry of Health. " +
     "Help the Ministry plan and launch a campaign that raises awareness and drives action on obesity in Israel.",
-  // Add a shared Drive link to show a "full documents" button, for example:
-  // { label: "Full exam documents", url: "https://drive.google.com/..." }
-  referenceFiles: null
+  // Opens the original exam documents. The Drive folder must be shared as
+  // "Anyone with the link: Viewer", or students will see a sign-in page.
+  referenceFiles: {
+    label: "Full exam documents",
+    url: "https://drive.google.com/drive/folders/1lM13d0H7Rlu8d73bazDhjUfpcFh-KPZ7?usp=sharing"
+  }
 };
 
 // ── RUBRIC (from the exam paper, 100 points) ────────────────────────────────
