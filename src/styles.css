@@ -1,0 +1,114 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap');
+* { box-sizing: border-box; }
+body { margin: 0; }
+
+.mit-textarea {
+  width: 100%; padding: 13px 15px;
+  border: 1.5px solid #DDD2BC; border-radius: 10px;
+  font-family: 'Plus Jakarta Sans', sans-serif; font-size: 15.5px; line-height: 1.55;
+  color: #1F1B16; background: #FDFAF2; resize: vertical; outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.mit-textarea:focus { border-color: #2D5043; box-shadow: 0 0 0 3px rgba(45, 80, 67, 0.12); }
+.mit-textarea::placeholder { color: #A89B85; }
+.mit-textarea:disabled { opacity: 0.6; }
+
+.mit-select, .mit-input {
+  width: 100%; padding: 11px 14px;
+  border: 1.5px solid #DDD2BC; border-radius: 10px;
+  font-family: 'Plus Jakarta Sans', sans-serif; font-size: 15px;
+  color: #1F1B16; background: #FDFAF2; outline: none;
+}
+.mit-select { cursor: pointer; appearance: none; padding-right: 40px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path fill='%236B5D54' d='M6 8L0 0h12z'/></svg>");
+  background-repeat: no-repeat; background-position: right 16px center;
+}
+.mit-select:focus, .mit-input:focus { border-color: #2D5043; box-shadow: 0 0 0 3px rgba(45, 80, 67, 0.12); }
+
+.mit-btn {
+  font-family: 'Plus Jakarta Sans', sans-serif; font-size: 15px; font-weight: 600;
+  padding: 12px 24px; border-radius: 10px; cursor: pointer;
+  transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+  border: none; letter-spacing: 0.01em;
+}
+.mit-btn:active:not(:disabled) { transform: translateY(1px); }
+.mit-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.mit-btn-primary { background: #2D5043; color: #FAF6ED; }
+.mit-btn-primary:hover:not(:disabled) { background: #234037; }
+.mit-btn-secondary { background: transparent; color: #2D5043; border: 1.5px solid #2D5043; }
+.mit-btn-secondary:hover:not(:disabled) { background: rgba(45, 80, 67, 0.06); }
+.mit-btn-sm { font-size: 13px; padding: 7px 14px; border-radius: 8px; }
+
+.a2-link { color: #2D5043; text-decoration: underline; }
+.a2-link:hover { color: #234037; }
+
+.a2-body-text { font-size: 13.5px; line-height: 1.6; color: #2A2520; }
+
+.a2-panels { display: flex; gap: 22px; align-items: flex-start; }
+.a2-left {
+  flex: 0 0 40%; position: sticky; top: 16px; align-self: flex-start;
+  max-height: calc(100vh - 32px); overflow-y: auto;
+  background: #FFFFFF; border: 1px solid #E8E0D0; border-radius: 14px;
+}
+.a2-right { flex: 1 1 60%; min-width: 0; }
+
+.a2-tabbar { display: flex; flex-wrap: wrap; gap: 2px; padding: 8px 8px 0; position: sticky; top: 0; background: #FFFFFF; border-bottom: 1px solid #E8E0D0; z-index: 2; }
+.a2-tab {
+  font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12.5px; font-weight: 600;
+  padding: 8px 8px; border: none; border-radius: 8px 8px 0 0; cursor: pointer;
+  background: transparent; color: #6B5D54; white-space: nowrap;
+}
+.a2-tab:hover { background: #F4EEDC; }
+.a2-tab.active { background: #2D5043; color: #FAF6ED; }
+.a2-tabpanel { padding: 18px 20px 26px; }
+
+.a2-collapse { border: 1px solid #EDE3CE; border-radius: 9px; margin-bottom: 8px; overflow: hidden; background: #FFFFFF; }
+.a2-collapse-head {
+  width: 100%; text-align: left; background: #FBF6EA; border: none; cursor: pointer;
+  font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 600; color: #1F1B16;
+  padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+}
+.a2-collapse-head:hover { background: #F4EEDC; }
+.a2-collapse-icon { color: #2D5043; font-weight: 700; font-size: 15px; flex-shrink: 0; }
+.a2-collapse-body { padding: 12px; border-top: 1px solid #EDE3CE; }
+
+.a2-doc-card { background: #FDFAF2; border: 1px solid #EDE3CE; border-radius: 10px; padding: 16px 18px; }
+
+.a2-scard {
+  flex: 1 1 260px; text-align: left; cursor: pointer;
+  background: #FFFFFF; border: 2px solid #E8E0D0; border-radius: 14px; padding: 20px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+.a2-scard:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.07); transform: translateY(-2px); }
+.a2-scard.selected { border-color: #2D5043; box-shadow: 0 0 0 3px rgba(45,80,67,0.14); }
+
+.a2-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11.5px; font-weight: 600; padding: 3px 8px; border-radius: 999px;
+  border: 1px solid #DDD2BC; color: #6B5D54; background: #FDFAF2;
+}
+
+.mit-spin {
+  display: inline-block; width: 13px; height: 13px;
+  border: 2px solid rgba(250, 246, 237, 0.4); border-top-color: #FAF6ED;
+  border-radius: 50%; animation: mit-spin 0.7s linear infinite; margin-right: 7px; vertical-align: -2px;
+}
+.mit-spin.blue { border: 2px solid rgba(44,90,135,0.25); border-top-color: #2C5A87; }
+@keyframes mit-spin { to { transform: rotate(360deg); } }
+
+.mit-fade-in { animation: mit-fade-in 0.4s ease both; }
+@keyframes mit-fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (max-width: 900px) {
+  .a2-panels { flex-direction: column; }
+  .a2-left { position: static; flex-basis: auto; width: 100%; max-height: none; }
+  .a2-right { width: 100%; }
+}
+
+.a2-img-btn { display: block; width: 100%; padding: 0; border: 1px solid #E8E0D0; border-radius: 10px; overflow: hidden; background: #FFFFFF; cursor: zoom-in; }
+.a2-img-btn img { display: block; width: 100%; }
+.a2-lightbox { position: fixed; inset: 0; z-index: 50; background: rgba(31,27,22,0.82); display: flex; align-items: center; justify-content: center; padding: 20px; border: none; cursor: zoom-out; }
+.a2-lightbox img { max-width: 100%; max-height: 100%; border-radius: 8px; }
+.a2-panels button:focus-visible, .a2-scard:focus-visible, .mit-btn:focus-visible { outline: 3px solid rgba(45,80,67,0.45); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
