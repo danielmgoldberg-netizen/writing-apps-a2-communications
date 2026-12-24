@@ -81,7 +81,8 @@ export const NEWS = {
   heading: "News article",
   title: "Alarming data: One in five children in Israel suffers from obesity",
   byline: "Dr. Itay Gal, May 15, 2025",
-  citation: "(Gal, 2025)",
+  citation: "(Gal, 2025)", // for the grader only, never shown to students
+  citeRule: "One author: write the author's surname and the year in brackets, with a comma between them. Find both under the title.",
   groups: [
     ["How big is the problem?", [
       "Nearly 60% of adults in Israel are overweight or obese.",
@@ -110,7 +111,8 @@ export const RESEARCH = {
   title: "Pediatric overweight and obesity increased in Israel during the COVID-19 period",
   byline: "Rose and colleagues, PLOS ONE, 2023",
   url: "https://doi.org/10.1371/journal.pone.0290961",
-  citation: "(Rose et al., 2023)",
+  citation: "(Rose et al., 2023)", // for the grader only, never shown to students
+  citeRule: "Three or more authors: write the first author's surname, then et al., a comma and the year, all in brackets.",
   groups: [
     ["What did they study?", [
       "The weight of children in Israel at age 7 and at age 14 to 15, from 2017 to 2021.",
