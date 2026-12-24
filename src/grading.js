@@ -13,6 +13,8 @@ const rubricLines = p => p.elements.map(e => `   - ${e.key}: ${e.label} (0 to 5)
 const SHARED_RULES = `- These all count as connectors: ${ALL_CONNECTORS.join(", ")}. Others are fine too. Read the whole paragraph for them before you say that a connector is missing.
 - If a figure is wrong, say which figure to check and in which source. Do NOT tell the student the correct figure.
 - Never write out a citation for the student, such as an author with a year. Explain the rule instead (for example: "three or more authors need the first surname, et al. and the year"). In feedback, call the sources "the news article", "the research article" and "the infographic", not by author and year.
+- Check every fact and figure taken from a source. If any of them has no citation at all, one of your points must say so and name the source it came from.
+- Do not state details about a source, such as its number of authors, unless they are given in the source documents.
 - Do not offer a ready-made sentence or sentence frame to copy.`;
 
 const SYSTEM_PROMPT = `You are a supportive university writing tutor for the Communications Advanced 2 English course at Reichman University. Your students are Israeli undergraduates at about B1 to B2 level. Be warm, specific and encouraging.
@@ -90,7 +92,7 @@ Other facts in the full article:
 - Breastfeeding is described as lowering the risk of adult obesity by 26%.
 - The Health Ministry's nutrition director asked for more healthy food in schools and early childhood settings, and for regulation of supermarkets.
 
-RESEARCH ARTICLE: "${RESEARCH.title}" (${RESEARCH.byline}). In-text citation: ${RESEARCH.citation}
+RESEARCH ARTICLE: "${RESEARCH.title}" (${RESEARCH.byline}). It has 11 authors. In-text citation: ${RESEARCH.citation}
 ${groupsText(RESEARCH)}
 Other facts in the full article:
 - Overweight at age 14 to 15 rose from 17.9% in 2017 to 18.5% in 2021. Overweight at age 7 rose from 10.9% in 2019 to 11.9% in 2021.

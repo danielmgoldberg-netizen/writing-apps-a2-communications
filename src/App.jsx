@@ -292,7 +292,7 @@ export default function App() {
       <div className="panels">
         <aside className="sheet sources" aria-label="Source documents and outline">
           <div className="tabs">{tabs.map(([k, t]) => <button key={k} type="button" className="tab" aria-pressed={tab === k} onClick={() => setTab(k)}>{t}</button>)}</div>
-          <div className="tabbody">
+          <div className="tabbody" key={tab}>
             {TASK.referenceFiles && <a className="pill sm docs" style={{ justifySelf: "start" }} href={TASK.referenceFiles.url} target="_blank" rel="noopener noreferrer">{TASK.referenceFiles.label}</a>}
             {tab === "news" && <TextSource source={NEWS} showCitation={practice} />}
             {tab === "research" && <TextSource source={RESEARCH} showCitation={practice} />}
