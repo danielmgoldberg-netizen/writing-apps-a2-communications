@@ -131,7 +131,7 @@ function Result({ feedback, attempt, best, innerRef }) {
       </div>
       <ScoreStrip scores={feedback.scores} />
       {feedback.voiceConcern && <div className="note" style={{ "--c": CATEGORY.p4.color }}>{feedback.voiceConcern}</div>}
-      {general.length > 0 && <div><h3 className="title" style={{ marginBottom: 10 }}>Notes on the whole report</h3>{general.map((i, n) => <Note key={n} issue={i} showLabel />)}</div>}
+      {general.length > 0 && <div><h3 className="title" style={{ marginBottom: 10 }}>Notes on your report as a whole</h3>{general.map((i, n) => <Note key={n} issue={i} showLabel />)}</div>}
       {feedback.sampleEssay && (
         <details>
           <summary>See one way to write this report</summary>
@@ -139,7 +139,7 @@ function Result({ feedback, attempt, best, innerRef }) {
           <p className="muted small">This is only one example. Your own ideas can be just as good.</p>
         </details>
       )}
-      <div className="next"><p className="title">{headline}</p><p>{body}</p></div>
+      <div className="next"><h3>What to do next</h3><p className="title">{headline}</p><p>{body}</p></div>
     </section>
   );
 }
@@ -291,7 +291,7 @@ export default function App() {
         <aside className="sheet sources" aria-label="Source documents and outline">
           <div className="tabs">{tabs.map(([k, t]) => <button key={k} type="button" className="tab" aria-pressed={tab === k} onClick={() => setTab(k)}>{t}</button>)}</div>
           <div className="tabbody">
-            {TASK.referenceFiles && <a className="pill sm" style={{ justifySelf: "start" }} href={TASK.referenceFiles.url} target="_blank" rel="noopener noreferrer">{TASK.referenceFiles.label}</a>}
+            {TASK.referenceFiles && <a className="pill sm docs" style={{ justifySelf: "start" }} href={TASK.referenceFiles.url} target="_blank" rel="noopener noreferrer">{TASK.referenceFiles.label}</a>}
             {tab === "news" && <TextSource source={NEWS} showCitation={practice} />}
             {tab === "research" && <TextSource source={RESEARCH} showCitation={practice} />}
             {tab === "info" && <InfographicTab showCitation={practice} />}
