@@ -14,20 +14,34 @@ export function PointsMap() {
   );
 }
 
-// The same strip, filled with the points the student earned.
+// The points the student earned. Each block has its own label directly below it.
+const SCORE_GROUPS = [
+  { title: "Your four paragraphs", keys: ["p1", "p2", "p3", "p4"] },
+  { title: "Your report as a whole", keys: ["references", "presentation", "language"] }
+];
+
 export function ScoreStrip({ scores }) {
-  return (
-    <div style={{ display: "grid", gap: 12 }}>
-      <div className="strip score" aria-hidden="true">
-        {Object.entries(CATEGORY).map(([k, c]) => (
-          <div key={k} style={{ flex: c.max, ...tone(c.color) }}><i style={{ width: `${(scores[k] / c.max) * 100}%` }} /></div>
-        ))}
+  const sum = (keys, get) => keys.reduce((n, k) => n + get(k), 0);
+  return SCORE_GROUPS.map(g => (
+    <section key={g.title}>
+      <div className="grouphead">
+        <h3 className="title">{g.title}</h3>
+        <span className="num">{sum(g.keys, k => scores[k])} of {sum(g.keys, k => CATEGORY[k].max)} points</span>
       </div>
-      <ul className="legend">
-        {Object.entries(CATEGORY).map(([k, c]) => <li key={k} style={tone(c.color)}><span>{c.label}</span><b>{scores[k]} / {c.max}</b></li>)}
+      <ul className="strip score">
+        {g.keys.map(k => {
+          const c = CATEGORY[k];
+          return (
+            <li key={k} style={{ flexGrow: c.max, ...tone(c.color) }}>
+              <div className="bar" aria-hidden="true"><i style={{ width: `${(scores[k] / c.max) * 100}%` }} /></div>
+              <b>{scores[k]}<small> / {c.max}</small></b>
+              <span>{c.label}</span>
+            </li>
+          );
+        })}
       </ul>
-    </div>
-  );
+    </section>
+  ));
 }
 
 export function Pips({ score }) {
