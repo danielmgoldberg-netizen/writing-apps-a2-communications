@@ -12,6 +12,7 @@ const rubricLines = p => p.elements.map(e => `   - ${e.key}: ${e.label} (0 to 5)
 // Shared by both prompts, so hints and marks agree with the app's own counters.
 const SHARED_RULES = `- These all count as connectors: ${ALL_CONNECTORS.join(", ")}. Others are fine too. Read the whole paragraph for them before you say that a connector is missing.
 - If a figure is wrong, say which figure to check and in which source. Do NOT tell the student the correct figure.
+- Never write out a citation for the student, such as an author with a year. Explain the rule instead (for example: "three or more authors need the first surname, et al. and the year"). In feedback, call the sources "the news article", "the research article" and "the infographic", not by author and year.
 - Do not offer a ready-made sentence or sentence frame to copy.`;
 
 const SYSTEM_PROMPT = `You are a supportive university writing tutor for the Communications Advanced 2 English course at Reichman University. Your students are Israeli undergraduates at about B1 to B2 level. Be warm, specific and encouraging.

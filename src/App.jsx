@@ -30,7 +30,7 @@ function TextSource({ source, showCitation }) {
         <p className="muted small" style={{ marginTop: 6 }}>{source.byline}</p>
         {source.url && <a className="small" href={source.url} target="_blank" rel="noopener noreferrer">Read the full article</a>}
       </div>
-      {showCitation && <div className="cite">Cite it like this: <strong>{source.citation}</strong></div>}
+      {showCitation && <div className="cite"><strong>How to cite it.</strong> {source.citeRule}</div>}
       {source.groups.map(([h, pts]) => <div key={h}><h4>{h}</h4><ul>{pts.map(p => <li key={p}>{p}</li>)}</ul></div>)}
     </>
   );
@@ -55,9 +55,10 @@ function InfographicTab({ showCitation }) {
       </button>
       {zoom && <button type="button" className="lightbox" onClick={() => setZoom(false)} aria-label="Close the large picture"><img src={infographicImg} alt="" /></button>}
       <div>
-        <h4>The figures{showCitation ? " and how to cite them" : ""}</h4>
+        <h4>The figures</h4>
+        {showCitation && <div className="cite" style={{ marginBottom: 8 }}><strong>How to cite them.</strong> Use the reference number to find the source in the list below. Then cite its author and year. If the author is an organization, write its full name.</div>}
         <ul className="facts">
-          {INFOGRAPHIC.points.map(p => <li key={p.text}><span>{p.text} {showCitation ? <strong>{p.citation}</strong> : <span className="muted">[Reference {p.n}]</span>}</span></li>)}
+          {INFOGRAPHIC.points.map(p => <li key={p.text}><span>{p.text} <span className="muted">[Reference {p.n}]</span></span></li>)}
         </ul>
       </div>
       <div>
@@ -98,9 +99,11 @@ function LanguageTab() {
       <div>
         <h4>Citing in APA</h4>
         <ul>
-          <li>After the fact: author and year in brackets, before the full stop, like <strong>(Rose et al., 2023)</strong>.</li>
-          <li>In the sentence: author first, then the year, like <strong>Rose et al. (2023) found that…</strong></li>
-          <li>Three or more authors: use the first name and <strong>et al.</strong></li>
+          <li>After the fact: put the author's surname and the year in brackets, with a comma between them. The full stop comes after the brackets.</li>
+          <li>In the sentence: write the author's surname first, then only the year in brackets.</li>
+          <li>Two authors: write both surnames, joined with &amp; inside brackets or "and" in the sentence.</li>
+          <li>Three or more authors: write the first surname, then <strong>et al.</strong></li>
+          <li>An organization: use its full name as the author.</li>
         </ul>
       </div>
       {PHRASES.map(([h, list]) => <div key={h}><h4>{h}</h4><ul>{list.map(p => <li key={p}>{p}</li>)}</ul></div>)}
@@ -151,7 +154,7 @@ export default function App() {
   const [teacher, setTeacher] = useState("");
   const [stage, setStage] = useState("welcome"); // welcome | mode | work
   const [mode, setMode] = useState("");
-  const [tab, setTab] = useState("news");
+  const [tab, setTab] = useState("outline");
   const [texts, setTexts] = useState(EMPTY);
   const [attempts, setAttempts] = useState([]);
   const [feedback, setFeedback] = useState(null);
@@ -177,7 +180,7 @@ export default function App() {
     run.current += 1;
     sessionLog.end();
     setTexts(EMPTY); setAttempts([]); setFeedback(null); setChecks({}); setError(null);
-    setLoading(false); setConfirmLeave(false); setMode(""); setTab("news"); setStage("mode");
+    setLoading(false); setConfirmLeave(false); setMode(""); setTab("outline"); setStage("mode");
   };
 
   const handleCheck = async para => {
@@ -266,8 +269,7 @@ export default function App() {
     );
   }
 
-  const tabs = [["news", "News"], ["research", "Research"], ["info", "Infographic"], ["outline", "Outline"]];
-  if (practice) tabs.push(["language", "Language"]);
+  const tabs = [["outline", "Outline"], practice && ["language", "Language"], ["news", "News"], ["research", "Research"], ["info", "Infographic"]].filter(Boolean);
 
   return (
     <div className="page">
