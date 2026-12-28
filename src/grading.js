@@ -21,6 +21,7 @@ const SHARED_RULES = `REQUIRED AND OPTIONAL
 - One problem per comment. Never join a content problem and a language problem.
 
 HOW TO WRITE A HINT
+- Speak directly to the student as "you" and "your". Never write "the student".
 - Guide, do not correct. A short question is often best, for example: "Where do these two numbers come from?" or "Are you contrasting ideas here, or adding one?"
 - NEVER write a corrected sentence, a model paragraph, or a sentence frame to copy.
 - If a figure is wrong, say which figure to check and in which source. Do NOT give the correct figure.
@@ -36,11 +37,15 @@ CITATIONS
 CONNECTORS
 - These all count: ${ALL_CONNECTORS.join(", ")}. Others are fine too. Read the whole paragraph before you say one is missing.
 - EVERY paragraph needs at least one. When one is missing, say this rule.
-- Check that each connector has the right meaning. If a contrast word joins two ideas that agree, or an adding word joins two ideas that contrast, point it out.
+- Check the meaning of every connector in the "connectors" list, before anything else. Read the sentence before it and the sentence after it, and decide how the two ideas are really related: contrast, addition, cause, sequence or example. "However" is wrong when the second idea only adds another fact that points the same way. Mark each one true or false honestly.
+- A comment about a connector belongs only under connectors, and a comment about a citation belongs only under citations, never under a rubric item.
 
 LANGUAGE
 - Name the TYPE of error and say where to look or about how many to find, for example: "Check your verb forms: find three verbs that do not match their subject." Do NOT give the corrections.
-- One comment for each type, the most frequent first. Look for: subject and verb agreement, verb forms and tenses, prepositions, articles, singular and plural, word choice, spelling, capital letters and apostrophes, punctuation and run-on sentences, and informal language.
+- One comment for each type, the most frequent first. Look for: subject and verb agreement, verb forms and tenses, prepositions, articles, singular and plural, comparisons, word choice, spelling, capital letters and apostrophes, punctuation and run-on sentences, and informal language.
+- First fill in the "errors" list with the exact words, the correction and the type. Students never see this list. Then write the hints only from that list, and check that each hint matches its correction.
+- Use the right name for each type. For example, "worst" instead of "worse" is a comparison error, not a verb error.
+- Say what to look at. Do not explain the correction (for example, do not say whether something should be one word or two). Leave out any hint you are not sure about.
 - Only report errors that are really there. Never say a full stop or capital letter is missing unless you have checked.`;
 
 const SYSTEM_PROMPT = `You are a supportive university writing tutor for the Communications Advanced 2 English course at Reichman University. Your students are Israeli undergraduates at about B1 to B2 level. Be warm, specific and encouraging.
@@ -75,6 +80,7 @@ If one passage is dramatically more advanced than the rest, set "voiceConcern" t
 ${SHARED_RULES}
 
 THE PARTS OF YOUR FEEDBACK
+- "connectors" and "errors": your private working. List every connector, and up to 15 of the clearest language errors. The app never shows these.
 - "strengths": one specific strength for each paragraph, about something the student really did, for example: "Your audience and channels are clear and fit well together." Never invent one. If there is truly none, use null.
 - "issues": the REQUIRED comments. Give one for EVERY element you marked below 5. For references, give one for each kind of problem (wrong format, missing citations). For language, give 3 to 5, one for each type of error, plus one for a missing or misused connector if there is one.
 - "stronger": 0 to 4 OPTIONAL ideas for the whole report. They must not repeat a required comment.
@@ -83,6 +89,8 @@ THE PARTS OF YOUR FEEDBACK
 
 Respond with VALID JSON ONLY, no markdown fences:
 {
+  "connectors": [ { "word": "<connector>", "paragraph": <1-4>, "relation": "<how the two ideas are really related>", "correct": <true or false> } ],
+  "errors": [ { "text": "<max 5 words>", "correction": "<max 5 words>", "type": "<type>" } ],
   "scores": { ${ELEMENTS.map(e => `"${e.key}": <0-5>`).join(", ")}, "references": <0-5>, "language": <0-15> },
   "encouragement": "<one or two short sentences, max 30 words>",
   "voiceConcern": <null or a short string>,
@@ -103,6 +111,7 @@ In paragraphs 3 and 4, accept any sensible campaign idea of the student's own.
 ${SHARED_RULES}
 
 THE PARTS OF YOUR FEEDBACK
+- "connectors" and "errors": your private working. List every connector, and up to 10 language errors. The app never shows these.
 - "strength": one specific thing the student did well in this paragraph. Never invent one. If there is truly none, use null.
 - "items": EVERY rubric item listed for this paragraph, each marked "done", "partly" or "missing".
 - "required": one comment for each item that is "partly" or "missing", plus one for each of these if it applies: "fact" (a wrong figure), "citation" (one for wrong format and one for missing citations), "connector" (missing or misused). There is no limit, but do not repeat yourself. Put the problems that cost the most points first.
@@ -111,6 +120,8 @@ THE PARTS OF YOUR FEEDBACK
 
 Respond with VALID JSON ONLY, no markdown fences:
 {
+  "connectors": [ { "word": "<connector>", "relation": "<how the two ideas are really related>", "correct": <true or false> } ],
+  "errors": [ { "text": "<max 5 words>", "correction": "<max 5 words>", "type": "<type>" } ],
   "strength": "<max 20 words, or null>",
   "items": { "<item key>": "<done | partly | missing>" },
   "required": [ { "item": "<item key, or fact, citation, connector>", "what": "<max 25 words>", "hint": "<max 25 words>" } ],
@@ -204,6 +215,18 @@ const upperFirst = t => t[0].toUpperCase() + t.slice(1);
 
 const listText = a => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
 
+// Comments about citations always go under citations, whatever part the AI filed them under.
+const isCitation = t => /\b(citations?|cited?|et al|APA)\b/i.test(t || "");
+
+// Connectors the AI itself marked as having the wrong meaning.
+const misused = raw => (Array.isArray(raw.connectors) ? raw.connectors : [])
+  .filter(c => c && c.correct === false && typeof c.word === "string" && c.word.trim())
+  .map(c => ({ word: c.word.trim(), paragraph: Number(c.paragraph) || null }));
+const misusedComment = c => ({
+  what: `Look again at "${c.word}"${c.paragraph ? ` in paragraph ${c.paragraph}` : ""}. It may not show the right link between your ideas.`,
+  hint: "Are you contrasting ideas here, adding one, or giving a reason?"
+});
+
 // Turns the raw grader reply into the marks the student sees. All totals are
 // added up here, so they always match the rubric.
 export function buildFeedback(raw, texts, { sampleAllowed }) {
@@ -233,8 +256,8 @@ export function buildFeedback(raw, texts, { sampleAllowed }) {
   const all = (Array.isArray(raw.issues) ? raw.issues : [])
     .filter(i => i && typeof i.what === "string" && i.what.trim())
     .map(i => {
-      const el = ELEMENT[i.element] ? i.element : null;
-      return { element: el, category: el ? ELEMENT[el].para : normalizeCategory(i.element || i.category), what: ensureEndPunct(i.what), hint: ensureEndPunct(i.hint) };
+      const el = ELEMENT[i.element] && !isCitation(i.what) ? i.element : null;
+      return { element: el, category: el ? ELEMENT[el].para : ELEMENT[i.element] ? "references" : normalizeCategory(i.element || i.category), what: ensureEndPunct(i.what), hint: ensureEndPunct(i.hint) };
     })
     .filter(i => i.category !== "presentation");
   const issues = all.filter(i => lost(i) > 0);
@@ -251,6 +274,12 @@ export function buildFeedback(raw, texts, { sampleAllowed }) {
   }
   if (scores.language < 15 && !has("language")) {
     issues.push({ category: "language", what: "There are some language errors in the report.", hint: "Read each sentence aloud, and check verbs, capital letters and connectors." });
+  }
+  if (scores.language < CATEGORY.language.max) {
+    for (const c of misused(raw)) {
+      const known = issues.some(i => i.category === "language" && i.what.concat(i.hint || "").toLowerCase().includes(c.word.toLowerCase()));
+      if (!known) issues.push({ category: "language", ...misusedComment(c) });
+    }
   }
   issues.sort((x, y) => lost(y) - lost(x)); // most points first
   for (const i of issues) if (i.element) i.label = upperFirst(ELEMENT[i.element].short);
@@ -285,7 +314,7 @@ export async function gradeReport(texts, attempt, mode) {
   let lastError;
   for (let i = 0; i < 2; i++) {
     try {
-      return buildFeedback(await callModel(SYSTEM_PROMPT, gradePrompt(texts, attempt, mode), 6000), texts, { sampleAllowed });
+      return buildFeedback(await callModel(SYSTEM_PROMPT, gradePrompt(texts, attempt, mode), 7000), texts, { sampleAllowed });
     } catch (e) {
       lastError = e;
       console.error(`Grading failed (try ${i + 1}):`, e);
@@ -307,7 +336,11 @@ export function buildCheck(para, raw) {
   const text = (x, k) => (typeof x[k] === "string" && x[k].trim() ? ensureEndPunct(x[k]) : null);
   const comments = (Array.isArray(raw.required) ? raw.required : [])
     .filter(x => x && text(x, "what") && (items[x.item] || CHECK_LABELS[x.item]))
-    .map(x => ({ item: x.item, what: text(x, "what"), hint: text(x, "hint") }));
+    .map(x => ({ item: isCitation(x.what) ? "citation" : x.item, what: text(x, "what"), hint: text(x, "hint") }));
+  for (const c of misused(raw)) {
+    const known = comments.some(x => x.item === "connector" && x.what.concat(x.hint || "").toLowerCase().includes(c.word.toLowerCase()));
+    if (!known) comments.push({ item: "connector", ...misusedComment({ word: c.word }) });
+  }
 
   // A comment on a finished item is optional. An unfinished item always has a comment.
   const required = comments.filter(x => items[x.item] !== "done");
@@ -333,7 +366,7 @@ export function buildCheck(para, raw) {
 export async function checkParagraph(para, text) {
   let lastError;
   for (let i = 0; i < 2; i++) {
-    try { return buildCheck(para, await callModel(CHECK_PROMPT, checkPrompt(para, text), 2000)); }
+    try { return buildCheck(para, await callModel(CHECK_PROMPT, checkPrompt(para, text), 3000)); }
     catch (e) { lastError = e; console.error(`Check failed (try ${i + 1}):`, e); }
   }
   throw lastError;
