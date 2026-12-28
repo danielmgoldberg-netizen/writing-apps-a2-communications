@@ -5,7 +5,7 @@ import useSessionLog from "./hooks/useSessionLog.js";
 import { TEACHERS, TASK, PARAGRAPHS, GENERAL, CATEGORY, NEWS, RESEARCH, INFOGRAPHIC, CONNECTOR_GROUPS, PHRASES } from "./data.js";
 import { gradeReport, checkParagraph, weakestLabel, PARA_KEYS } from "./grading.js";
 import { countWords, countConnectors, countCitations } from "./lib.js";
-import { PointsMap, ScoreStrip, Pips, Note, CheckNote } from "./ui.jsx";
+import { PointsMap, ScoreStrip, Pips, Strength, Required, Stronger, Status, CheckNote } from "./ui.jsx";
 
 const MODES = {
   practice: {
@@ -115,8 +115,8 @@ function LanguageTab() {
 function nextStep(feedback) {
   const s = feedback.totalScore;
   if (s >= 90) return ["Excellent work. This is a strong report.", "You can stop here, or edit it and submit again."];
-  if (s >= 70) return ["You are close. One more pass will help.", "Read the hints in each paragraph, edit your text and submit again."];
-  if (s >= 50) return [`Good progress. Start with this part: ${weakestLabel(feedback).replace(/^\d\. /, "")}.`, "Work through the hints one by one, then submit again."];
+  if (s >= 70) return ["You are close. One more pass will help.", "Work through the required notes first, then submit again."];
+  if (s >= 50) return [`Good progress. Start with this part: ${weakestLabel(feedback).replace(/^\d\. /, "")}.`, "Work through the required notes one by one, then submit again."];
   return ["Keep going. Open the Outline tab and try again.", "Make sure every item in the outline appears in your report."];
 }
 
@@ -133,8 +133,8 @@ function Result({ feedback, attempt, best, innerRef }) {
         </div>
       </div>
       <ScoreStrip scores={feedback.scores} />
-      {feedback.voiceConcern && <div className="note" style={{ "--c": CATEGORY.p4.color }}>{feedback.voiceConcern}</div>}
-      {general.length > 0 && <div><h3 className="title" style={{ marginBottom: 10 }}>Notes on your report as a whole</h3>{general.map((i, n) => <Note key={n} issue={i} showLabel />)}</div>}
+      {feedback.voiceConcern && <div className="fb">{feedback.voiceConcern}</div>}
+      {general.length > 0 && <div><h3 className="title" style={{ marginBottom: 10 }}>Notes on your report as a whole</h3>{["references", "presentation", "language"].map(k => <Required key={k} title={CATEGORY[k].label} items={general.filter(i => i.category === k)} />)}</div>}
       {feedback.sampleEssay && (
         <details>
           <summary>See one way to write this report</summary>
@@ -316,9 +316,15 @@ export default function App() {
                     <span className="num">{feedback ? `${feedback.scores[para.key]} / ${para.pts}` : `${para.pts} points`}</span>
                   </div>
                   <ul className="checklist">
-                    {para.elements.map(e => <li key={e.key}><span>{e.label}</span>{feedback && <Pips score={feedback.elements[e.key]} />}</li>)}
+                    {para.elements.map(e => <li key={e.key}><span>{e.label}</span>{check && check.data ? <Status value={check.data.items[e.key]} /> : feedback && <Pips score={feedback.elements[e.key]} />}</li>)}
                   </ul>
-                  {feedback && <div style={{ marginBottom: 14 }}>{feedback.issues.filter(i => i.category === para.key).map((i, n) => <Note key={n} issue={i} />)}</div>}
+                  {feedback && !(check && check.data) && (
+                    <div className="feedback">
+                      <Strength text={feedback.strengths[para.key]} />
+                      <Required items={feedback.issues.filter(i => i.category === para.key)} />
+                      <Stronger items={feedback.stronger.filter(i => i.category === para.key).map(i => i.what)} />
+                    </div>
+                  )}
                   {practice && <CheckNote state={check} num={para.num} />}
                   <textarea
                     className="write" value={val} disabled={loading} spellCheck={practice} lang="en"

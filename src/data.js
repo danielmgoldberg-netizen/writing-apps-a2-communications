@@ -21,40 +21,71 @@ export const TASK = {
 
 // ── RUBRIC (from the exam paper, 100 points) ────────────────────────────────
 // Each element is marked 0 to 5. The app adds up the totals, not the AI.
+// full = what earns 5 (for the grader). ask = the question a student sees if they lose points and the AI gave no hint.
 export const PARAGRAPHS = [
   {
     key: "p1", num: 1, title: "Introduction", pts: 20,
     elements: [
-      { key: "p1_topic", label: "Campaign topic, and why it matters in Israel", short: "campaign topic" },
-      { key: "p1_client", label: "Your client, and why they are suitable to lead it", short: "client" },
-      { key: "p1_goal", label: "A clear campaign goal", short: "campaign goal" },
-      { key: "p1_preview", label: "A short preview of the report's structure", short: "report preview" }
+      { key: "p1_topic", label: "Campaign topic, and why it matters in Israel", short: "campaign topic",
+        full: "Names the topic and gives at least one reason why it matters in Israel.",
+        ask: "Why is this issue important in Israel right now?" },
+      { key: "p1_client", label: "Your client, and why they are suitable to lead it", short: "client",
+        full: "Names the Ministry AND gives a real reason why it suits this campaign, such as its role, authority, reach or existing programs. A thin or general reason earns 3.",
+        ask: "Why is the Ministry the right organization to lead this campaign?" },
+      { key: "p1_goal", label: "A clear campaign goal", short: "campaign goal",
+        full: "Raising awareness, changing attitudes or changing behavior is a complete goal and earns 5. It does NOT need to be measurable.",
+        ask: "What do you want the campaign to change?" },
+      { key: "p1_preview", label: "A short preview of the report's structure", short: "report preview",
+        full: "Mentions all the main parts: the research, the strategy, and the challenges and next steps. If a part is left out, give 3.",
+        ask: "Does your preview mention all the parts of the report?" }
     ]
   },
   {
     key: "p2", num: 2, title: "Research insights", pts: 20,
     elements: [
-      { key: "p2_news", label: "Main insights from the news article, and why they are relevant", short: "news article" },
-      { key: "p2_research", label: "Key findings from the research article, and why they matter", short: "research article" },
-      { key: "p2_infographic", label: "What the infographic's statistics show", short: "infographic" },
-      { key: "p2_synthesis", label: "What the sources together tell you about the issue, audience or campaign", short: "combined insight" }
+      { key: "p2_news", label: "Main insights from the news article, and why they are relevant", short: "news article",
+        full: "At least one main insight from the news article AND why it is relevant to the campaign.",
+        ask: "What does the news article tell you that is useful for your campaign?" },
+      { key: "p2_research", label: "Key findings from the research article, and why they matter", short: "research article",
+        full: "A correct key finding from the research article AND why it matters. If a key figure is wrong, give at most 3.",
+        ask: "What did the researchers find, and why does it matter for your campaign?" },
+      { key: "p2_infographic", label: "What the infographic's statistics show", short: "infographic",
+        full: "Reports statistics from the infographic and says what they show.",
+        ask: "What do the numbers in the infographic show?" },
+      { key: "p2_synthesis", label: "What the sources together tell you about the issue, audience or campaign", short: "combined insight",
+        full: "A specific conclusion from the sources about the issue, the audience or the direction of the campaign. A general conclusion that would fit any health campaign earns 2.",
+        ask: "Who should your campaign speak to, and which facts lead you to that group?" }
     ]
   },
   {
     key: "p3", num: 3, title: "Campaign strategy", pts: 20,
     elements: [
-      { key: "p3_audience", label: "A clear target audience (age, location, attitudes, behaviors)", short: "target audience" },
-      { key: "p3_messages", label: "Your main campaign messages", short: "campaign messages" },
-      { key: "p3_channels", label: "One or two communication channels, and why they suit the audience", short: "channels" },
-      { key: "p3_impact", label: "The expected impact or outcome", short: "expected impact" }
+      { key: "p3_audience", label: "A clear target audience (age, location, attitudes, behaviors)", short: "target audience",
+        full: "A clear group, with some description such as age, location, attitudes or behaviors.",
+        ask: "Who exactly is the campaign for, and what are they like?" },
+      { key: "p3_messages", label: "Your main campaign messages", short: "campaign messages",
+        full: "At least one clear campaign message.",
+        ask: "What is the main thing you want your audience to remember?" },
+      { key: "p3_channels", label: "One or two communication channels, and why they suit the audience", short: "channels",
+        full: "One or two channels AND why they suit the audience.",
+        ask: "Why is this channel a good way to reach your audience?" },
+      { key: "p3_impact", label: "The expected impact or outcome", short: "expected impact",
+        full: "A specific result that people could check later. A vague result, such as people being healthier or happier, earns 2.",
+        ask: "What exactly will change, for whom, and by when?" }
     ]
   },
   {
     key: "p4", num: 4, title: "Possible challenges and future directions", pts: 15,
     elements: [
-      { key: "p4_challenge", label: "At least one challenge, difficulty or limitation", short: "challenge" },
-      { key: "p4_solutions", label: "Possible solutions", short: "solutions" },
-      { key: "p4_next", label: "Next steps to make the campaign go viral", short: "next steps" }
+      { key: "p4_challenge", label: "At least one challenge, difficulty or limitation", short: "challenge",
+        full: "At least one challenge or limitation, briefly explained. It needs NO citation or statistic.",
+        ask: "What could make this campaign difficult?" },
+      { key: "p4_solutions", label: "Possible solutions", short: "solutions",
+        full: "Solutions that deal with the challenges the student named. If the solution does not answer those challenges, give 2.",
+        ask: "How would your solution solve the problems you described?" },
+      { key: "p4_next", label: "Next steps to make the campaign go viral", short: "next steps",
+        full: "Next steps that explain how the campaign will spread or go viral. Steps that only describe making or uploading material earn 2 or 3.",
+        ask: "What will make people share the campaign with others?" }
     ]
   }
 ];
@@ -82,7 +113,7 @@ export const NEWS = {
   title: "Alarming data: One in five children in Israel suffers from obesity",
   byline: "Dr. Itay Gal, May 15, 2025",
   citation: "(Gal, 2025)", // for the grader only, never shown to students
-  citeRule: "One author: write the author's surname and the year in brackets, with a comma between them. Find both under the title.",
+  citeRule: "One author: use only the last name and the year, like this: (Last name, year). Find both under the title.",
   groups: [
     ["How big is the problem?", [
       "Nearly 60% of adults in Israel are overweight or obese.",
