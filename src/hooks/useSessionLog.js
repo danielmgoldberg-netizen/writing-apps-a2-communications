@@ -13,7 +13,8 @@ import { useRef, useEffect } from "react";
 const DEFAULT_LOGGER_URL = "https://writing-app-logger.vercel.app/api/log-a2";
 
 function sendSession(url, payload) {
-  if (import.meta.env.VITE_NO_LOG) return; // preview builds never write to the Sheet
+  // Preview builds and Vercel preview links never write to the Sheet.
+  if (import.meta.env.VITE_NO_LOG || window.location.hostname.includes("-git-")) return;
   try {
     // text/plain keeps this a "simple" cross-origin request (no CORS
     // preflight), and keepalive lets it finish even if the tab is closing.

@@ -53,27 +53,58 @@ export function Pips({ score }) {
   );
 }
 
-export function Note({ issue, showLabel }) {
-  const c = CATEGORY[issue.category];
+// What works, what the grade needs, and what is only a suggestion, always in that order.
+export function Strength({ text }) {
+  return text ? <div className="fb good"><h4>What works</h4><p>{text}</p></div> : null;
+}
+
+export function Required({ items, title = "Required for your grade" }) {
+  if (!items.length) return null;
   return (
-    <div className="note" style={tone(c.color)}>
-      {showLabel && <strong style={{ color: c.color }}>{c.label}</strong>}
-      <span>{issue.what}</span>
-      {issue.hint && <span className="muted"><strong>Hint:</strong> {issue.hint}</span>}
+    <div className="fb required">
+      <h4>{title}</h4>
+      <ul>{items.map((x, i) => <li key={i}>{x.label && <strong>{x.label}: </strong>}{x.what}{x.hint && <span className="hint">{x.hint}</span>}</li>)}</ul>
     </div>
   );
 }
 
+export function Stronger({ items }) {
+  if (!items.length) return null;
+  return (
+    <div className="fb optional">
+      <h4>To make it stronger <span>(optional, does not affect your grade)</span></h4>
+      <ul>{items.map((t, i) => <li key={i}>{t}</li>)}</ul>
+    </div>
+  );
+}
+
+const STATUS = { done: "Done", partly: "Not complete", missing: "Missing" };
+export function Status({ value }) {
+  return <span className={`status ${value}`}>{STATUS[value]}</span>;
+}
+
 export function CheckNote({ state, num }) {
   if (!state) return null;
+  const d = state.data;
   return (
-    <div className="note tight" style={{ gap: 10 }} aria-live="polite">
-      <strong>Quick check of paragraph {num}. This does not count as an attempt.</strong>
-      {state.loading && <span><span className="spin" /> Reading your paragraph…</span>}
-      {state.error && <span>{state.error}</span>}
-      {state.data && state.data.observations.map((o, i) => (
-        <span key={i}>{o.what}{o.hint && <span className="muted"><br /><strong>Hint:</strong> {o.hint}</span>}</span>
-      ))}
+    <div className="check" aria-live="polite">
+      <p><strong>Quick check of paragraph {num}.</strong> This does not count as an attempt.</p>
+      {state.loading && <p><span className="spin" /> Reading your paragraph…</p>}
+      {state.error && <p>{state.error}</p>}
+      {d && (
+        <>
+          <Strength text={d.strength} />
+          {d.required.length ? <Required items={d.required} /> : <div className="fb required"><h4>Required for your grade</h4><p>You have included everything this paragraph needs.</p></div>}
+          <div className="fb required">
+            <h4>Language check</h4>
+            {d.language.length
+              ? <ul>{d.language.map((x, i) => <li key={i}><strong>{x.type}: </strong>{x.hint}</li>)}</ul>
+              : <p>No clear language errors found.</p>}
+            <p className="muted small">Language is worth 15 points. You get your language mark when you submit the full report.</p>
+          </div>
+          <Stronger items={d.stronger} />
+        </>
+      )}
     </div>
   );
 }
