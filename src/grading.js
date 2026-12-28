@@ -357,7 +357,7 @@ export function buildCheck(para, raw) {
     items,
     required: required.map(x => ({ label: CHECK_LABELS[x.item] || upperFirst(ELEMENT[x.item].short), what: x.what, hint: x.hint })),
     language: (Array.isArray(raw.language) ? raw.language : []).filter(x => x && text(x, "type")).slice(0, 4)
-      .map(x => ({ type: x.type.trim().replace(/[.:]$/, ""), hint: text(x, "hint") })),
+      .map(x => ({ type: upperFirst(x.type.trim().replace(/[.:]$/, "")), hint: text(x, "hint") })),
     stronger: (Array.isArray(raw.stronger) ? raw.stronger : []).filter(x => typeof x === "string" && x.trim()).map(ensureEndPunct)
       .concat(comments.filter(x => items[x.item] === "done").map(x => [x.what, x.hint].filter(Boolean).join(" "))).slice(0, 3)
   };
