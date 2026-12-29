@@ -43,7 +43,7 @@ export function countCitations(text) {
 
 export function ensureEndPunct(text) {
   if (!text || typeof text !== "string") return text;
-  const trimmed = text.trim();
+  const trimmed = text.trim().replace(/\s*(?:—|--)\s*/g, ", ");
   if (!trimmed) return trimmed;
   const last = trimmed.slice(-1);
   if (last === "." || last === "!" || last === "?") return trimmed;
