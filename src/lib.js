@@ -13,11 +13,27 @@ export function countConnectors(text) {
   const t = (text || "").toLowerCase();
   let n = 0;
   for (const c of ALL_CONNECTORS) {
-    const re = new RegExp(`(^|[^a-z])${escapeRegex(c)}([^a-z]|$)`, "g");
+    // "Next," is a connector, but "the next weeks" is not.
+    const re = c === "next" ? /(^|[.!?]\s+)next,/g : new RegExp(`(^|[^a-z])${escapeRegex(c)}([^a-z]|$)`, "g");
     const m = t.match(re);
     if (m) n += m.length;
   }
   return n;
+}
+
+// Names that always need a capital letter. Words with a second, ordinary meaning
+// (may, march, rose, gal) are only matched where they are clearly names.
+const NAMES = new RegExp("(?<![\\w@#./-])(?:" + [
+  "israel", "israelis?", "jerusalem", "tel[ -]aviv", "haifa", "knesset", "middle east", "europe", "european", "america", "american",
+  "hebrew", "arabic", "arabs?", "jewish", "jews?", "english", "russian",
+  "instagram", "facebook", "tiktok", "tik tok", "youtube", "whatsapp", "telegram", "snapchat", "twitter", "linkedin", "google", "netflix",
+  "ministry of [Hh]ealth", "Ministry of health", "covid(?:-19)?",
+  "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+  "january", "february", "april", "june", "july", "august", "september", "october", "november", "december",
+  "gal(?=,? \\(?\\d{4})", "rose(?=,? et al)", "i(?![.\\w])"
+].join("|") + ")(?![\\w-]|\\.com)", "g");
+export function lowercaseNames(text) {
+  return (text || "").match(NAMES) || [];
 }
 
 export function countCitations(text) {
