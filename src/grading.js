@@ -1,6 +1,6 @@
 // Prompts, API calls and score handling.
 import { ALL_CONNECTORS, PARAGRAPHS, CATEGORY, TASK, NEWS, RESEARCH, INFOGRAPHIC } from "./data.js";
-import { countWords, ensureEndPunct, extractJson } from "./lib.js";
+import { countConnectors, countWords, ensureEndPunct, extractJson, lowercaseNames } from "./lib.js";
 
 const GRADER_URL = "https://writing-app-logger.vercel.app/api/grade";
 const MODEL = "claude-sonnet-4-6";
@@ -36,7 +36,8 @@ CITATIONS
 
 CONNECTORS
 - These all count: ${ALL_CONNECTORS.join(", ")}. Others are fine too. Read the whole paragraph before you say one is missing.
-- EVERY paragraph needs at least one. When one is missing, say this rule.
+- EVERY paragraph needs at least one, and ONE IS ENOUGH. Never ask for more connectors as a required comment, and never lower the language mark because a paragraph has only one. If more would help, that is an optional idea for "stronger".
+- "And" alone does not count as a connector. When a paragraph has none, say this rule.
 - Check the meaning of every connector in the "connectors" list, before anything else. Read the sentence before it and the sentence after it, and decide how the two ideas are really related: contrast, addition, cause, sequence or example. "However" is wrong when the second idea only adds another fact that points the same way. Mark each one true or false honestly.
 - A comment about a connector belongs only under connectors, and a comment about a citation belongs only under citations, never under a rubric item.
 
@@ -44,6 +45,7 @@ LANGUAGE
 - Name the TYPE of error and say where to look or about how many to find, for example: "Check your verb forms: find three verbs that do not match their subject." Do NOT give the corrections.
 - One comment for each type, the most frequent first. Look for: subject and verb agreement, verb forms and tenses, prepositions, articles, singular and plural, comparisons, word choice, spelling, capital letters and apostrophes, punctuation and run-on sentences, and informal language.
 - First fill in the "errors" list with the exact words, the correction and the type. Students never see this list. Then write the hints only from that list, and check that each hint matches its correction.
+- Check capital letters word by word: names of countries, cities, nationalities, languages, organizations, apps and websites, days and months, and the word "I". For example, "israel", "instagram" and "facebook" are errors.
 - Use the right name for each type. For example, "worst" instead of "worse" is a comparison error, not a verb error.
 - Say what to look at. Do not explain the correction (for example, do not say whether something should be one word or two). Leave out any hint you are not sure about.
 - Only report errors that are really there. Never say a full stop or capital letter is missing unless you have checked.`;
@@ -82,7 +84,7 @@ ${SHARED_RULES}
 THE PARTS OF YOUR FEEDBACK
 - "connectors" and "errors": your private working. List every connector, and up to 15 of the clearest language errors. The app never shows these.
 - "strengths": one specific strength for each paragraph, about something the student really did, for example: "Your audience and channels are clear and fit well together." Never invent one. If there is truly none, use null.
-- "issues": the REQUIRED comments. Give one for EVERY element you marked below 5. For references, give one for each kind of problem (wrong format, missing citations). For language, give 3 to 5, one for each type of error, plus one for a missing or misused connector if there is one.
+- "issues": the REQUIRED comments. Give one for EVERY element you marked below 5. For references, give one for each kind of problem (wrong format, missing citations). For language, give 3 to 5, one for each type of error, plus one for each misused connector if there is one. List the issues in the order of the rubric.
 - "stronger": 0 to 4 OPTIONAL ideas for the whole report. They must not repeat a required comment.
 - "encouragement" starts with exactly one emoji. Use no other emoji anywhere. Do not mention a total score, because the app calculates it.
 - "sampleEssay" is null unless the request says a sample is allowed AND the marks add up to less than ${PASS_FOR_SAMPLE}. A sample is 300 to 380 words, in four paragraphs separated by a blank line, in B2 English, with correct facts and citations.
@@ -114,7 +116,7 @@ THE PARTS OF YOUR FEEDBACK
 - "connectors" and "errors": your private working. List every connector, and up to 10 language errors. The app never shows these.
 - "strength": one specific thing the student did well in this paragraph. Never invent one. If there is truly none, use null.
 - "items": EVERY rubric item listed for this paragraph, each marked "done", "partly" or "missing".
-- "required": one comment for each item that is "partly" or "missing", plus one for each of these if it applies: "fact" (a wrong figure), "citation" (one for wrong format and one for missing citations), "connector" (missing or misused). There is no limit, but do not repeat yourself. Put the problems that cost the most points first.
+- "required": one comment for each item that is "partly" or "missing", plus one for each of these if it applies: "citation" (one for wrong format and one for missing citations), "connector" (the paragraph has none, or one is misused). A wrong figure makes its rubric item "partly", so comment on it under that item. Use "fact" only for a wrong figure that fits no item. There is no limit, but do not repeat yourself. Follow the order of the rubric items.
 - "language": the types of language error in this paragraph, at most 4. Use an empty list if there are none.
 - "stronger": 0 to 2 OPTIONAL ideas. They must not repeat a required comment.
 
@@ -227,6 +229,29 @@ const misusedComment = c => ({
   hint: "Are you contrasting ideas here, adding one, or giving a reason?"
 });
 
+// One connector is enough. Counts what the app can see and what the AI judged
+// correct, but never one that is used with the wrong meaning.
+const isConnector = t => /\b(connectors?|(linking|connecting|transition) words?)\b/i.test(t || "");
+const PLAIN = ["and", "or", "that", "which", "who", "if", "when", "to"];
+function hasConnector(text, connectors) {
+  const low = text.toLowerCase();
+  const list = (Array.isArray(connectors) ? connectors : []).filter(c => c && typeof c.word === "string")
+    .map(c => ({ word: c.word.trim().toLowerCase(), correct: c.correct }))
+    .filter(c => c.word && low.includes(c.word));
+  const wrong = list.filter(c => c.correct === false).length;
+  return countConnectors(text) > wrong
+    || list.some(c => c.correct === true && !PLAIN.includes(c.word) && c.word !== "next");
+}
+const MISSING_CONNECTOR = "Which word could show how two of your ideas are linked?";
+const MORE_CONNECTORS = "You already have a connector here, so this part is complete. Another one could help your ideas flow.";
+const mentions = (x, words) => words.some(w => `${x.what} ${x.hint || ""}`.toLowerCase().includes(w.word.toLowerCase()));
+
+// The app looks for lowercase names itself, because the AI can miss them.
+const namesHint = n => `Find ${n === 1 ? "one word that needs" : `${n} words that need`} a capital letter.`;
+const NAMES_RULE = "Think about countries, organizations, apps and the word \"I\".";
+// An AI comment on capitals is dropped when the app has its own, unless it is about how sentences start.
+const repeatsNames = t => /capital|lowercase/i.test(t) && !/sentence|start|begin/i.test(t);
+
 // Turns the raw grader reply into the marks the student sees. All totals are
 // added up here, so they always match the rubric.
 export function buildFeedback(raw, texts, { sampleAllowed }) {
@@ -256,11 +281,19 @@ export function buildFeedback(raw, texts, { sampleAllowed }) {
   const all = (Array.isArray(raw.issues) ? raw.issues : [])
     .filter(i => i && typeof i.what === "string" && i.what.trim())
     .map(i => {
-      const el = ELEMENT[i.element] && !isCitation(i.what) ? i.element : null;
-      return { element: el, category: el ? ELEMENT[el].para : ELEMENT[i.element] ? "references" : normalizeCategory(i.element || i.category), what: ensureEndPunct(i.what), hint: ensureEndPunct(i.hint) };
+      const moved = isCitation(i.what) ? "references" : isConnector(i.what) ? "language" : null;
+      const el = ELEMENT[i.element] && !moved ? i.element : null;
+      return { element: el, category: el ? ELEMENT[el].para : ELEMENT[i.element] ? moved : normalizeCategory(i.element || i.category), what: ensureEndPunct(i.what), hint: ensureEndPunct(i.hint) };
     })
     .filter(i => i.category !== "presentation");
-  const issues = all.filter(i => lost(i) > 0);
+
+  // Connectors: only a missing or misused one can cost points.
+  const wrong = misused(raw);
+  const byPara = Object.fromEntries(PARAGRAPHS.map(p => [p.key, (Array.isArray(raw.connectors) ? raw.connectors : []).filter(c => c && Number(c.paragraph) === p.num)]));
+  const without = PARAGRAPHS.filter(p => !hasConnector(texts[p.key], byPara[p.key]));
+  const aboutConnectors = i => i.category === "language" && isConnector(`${i.what} ${i.hint || ""}`);
+  const extra = all.filter(i => aboutConnectors(i) && !mentions(i, wrong));
+  const issues = all.filter(i => lost(i) > 0 && !extra.includes(i));
 
   // Students never lose points without seeing why.
   for (const e of ELEMENTS) {
@@ -275,13 +308,35 @@ export function buildFeedback(raw, texts, { sampleAllowed }) {
   if (scores.language < 15 && !has("language")) {
     issues.push({ category: "language", what: "There are some language errors in the report.", hint: "Read each sentence aloud, and check verbs, capital letters and connectors." });
   }
+  const names = PARAGRAPHS.map(p => ({ num: p.num, n: lowercaseNames(texts[p.key]).length })).filter(x => x.n);
   if (scores.language < CATEGORY.language.max) {
-    for (const c of misused(raw)) {
-      const known = issues.some(i => i.category === "language" && i.what.concat(i.hint || "").toLowerCase().includes(c.word.toLowerCase()));
-      if (!known) issues.push({ category: "language", ...misusedComment(c) });
+    for (const c of wrong) {
+      if (!issues.some(i => i.category === "language" && mentions(i, [c]))) issues.push({ category: "language", ...misusedComment(c) });
+    }
+    // A paragraph whose only connector is misused already has a comment about it.
+    const none = without.filter(p => !wrong.some(c => c.paragraph === p.num));
+    if (none.length) {
+      issues.push({
+        category: "language",
+        what: `Paragraph${none.length > 1 ? "s" : ""} ${listText(none.map(p => String(p.num)))} ${none.length > 1 ? "have" : "has"} no connector. Every paragraph needs at least one.`,
+        hint: MISSING_CONNECTOR
+      });
+    }
+    if (names.length) {
+      const total = names.reduce((sum, x) => sum + x.n, 0);
+      for (let i = issues.length - 1; i >= 0; i--) {
+        if (issues[i].category === "language" && repeatsNames(`${issues[i].what} ${issues[i].hint || ""}`)) issues.splice(i, 1);
+      }
+      issues.push({
+        category: "language",
+        what: "Some words need a capital letter.",
+        hint: `${namesHint(total)} Look in paragraph${names.length > 1 ? "s" : ""} ${listText(names.map(x => String(x.num)))}. ${NAMES_RULE}`
+      });
     }
   }
-  issues.sort((x, y) => lost(y) - lost(x)); // most points first
+  // Comments follow the order of the rubric.
+  const place = i => (i.element ? ELEMENTS.findIndex(e => e.key === i.element) : ELEMENTS.length);
+  issues.sort((x, y) => place(x) - place(y));
   for (const i of issues) if (i.element) i.label = upperFirst(ELEMENT[i.element].short);
 
   const strengths = Object.fromEntries(PARA_KEYS.map(k => {
@@ -291,7 +346,11 @@ export function buildFeedback(raw, texts, { sampleAllowed }) {
   const stronger = (Array.isArray(raw.stronger) ? raw.stronger : [])
     .filter(x => x && typeof x.what === "string" && x.what.trim())
     .map(x => ({ category: normalizeCategory(x.paragraph), what: ensureEndPunct(x.what) }))
-    .concat(all.filter(i => lost(i) <= 0).map(i => ({ category: i.category, what: [i.what, i.hint].filter(Boolean).join(" ") })))
+    .concat(extra.map(i => {
+      const num = Number((`${i.what} ${i.hint || ""}`.match(/paragraph (\d)/i) || [])[1]);
+      return without.some(p => p.num === num) ? {} : { category: `p${num}`, what: MORE_CONNECTORS };
+    }))
+    .concat(all.filter(i => lost(i) <= 0 && !extra.includes(i)).map(i => ({ category: i.category, what: [i.what, i.hint].filter(Boolean).join(" ") })))
     .filter(x => PARA_KEYS.includes(x.category));
   if (split.length) {
     issues.push({
@@ -326,7 +385,7 @@ export async function gradeReport(texts, attempt, mode) {
 const CHECK_LABELS = { fact: "Wrong figure", citation: "Citation", connector: "Connector" };
 
 // Turns the raw quick check into what the student sees. Exported for testing.
-export function buildCheck(para, raw) {
+export function buildCheck(para, raw, draft) {
   if (!raw || !raw.items || typeof raw.items !== "object") throw new Error("empty check");
   const items = Object.fromEntries(para.elements.map(e => {
     const v = String(raw.items[e.key] || "").toLowerCase();
@@ -336,37 +395,49 @@ export function buildCheck(para, raw) {
   const text = (x, k) => (typeof x[k] === "string" && x[k].trim() ? ensureEndPunct(x[k]) : null);
   const comments = (Array.isArray(raw.required) ? raw.required : [])
     .filter(x => x && text(x, "what") && (items[x.item] || CHECK_LABELS[x.item]))
-    .map(x => ({ item: isCitation(x.what) ? "citation" : x.item, what: text(x, "what"), hint: text(x, "hint") }));
-  for (const c of misused(raw)) {
-    const known = comments.some(x => x.item === "connector" && x.what.concat(x.hint || "").toLowerCase().includes(c.word.toLowerCase()));
-    if (!known) comments.push({ item: "connector", ...misusedComment({ word: c.word }) });
+    .map(x => ({ item: isCitation(x.what) ? "citation" : isConnector(x.what) ? "connector" : x.item, what: text(x, "what"), hint: text(x, "hint") }));
+  const wrong = misused(raw);
+  const enough = hasConnector(draft, raw.connectors);
+  if (!enough) {
+    if (!comments.some(x => x.item === "connector")) {
+      comments.push({ item: "connector", ...(wrong.length ? misusedComment({ word: wrong[0].word }) : { what: "Every paragraph needs at least one connector.", hint: MISSING_CONNECTOR }) });
+    }
   }
+  // With one correct connector, a misused one is a language error and any other advice is optional.
+  const optional = x => items[x.item] === "done" || (x.item === "connector" && enough);
 
   // A comment on a finished item is optional. An unfinished item always has a comment.
-  const required = comments.filter(x => items[x.item] !== "done");
+  const required = comments.filter(x => !optional(x));
   for (const e of para.elements) {
     if (items[e.key] !== "done" && !required.some(x => x.item === e.key)) {
       required.push({ item: e.key, what: items[e.key] === "missing" ? "This part is missing." : "This part is not complete yet.", hint: e.ask });
     }
   }
-  const rank = { missing: 0, fact: 1, partly: 2, citation: 3, connector: 4 };
-  required.sort((x, y) => rank[items[x.item] || x.item] - rank[items[y.item] || y.item]);
+  // Comments follow the order of the rubric.
+  const order = [...para.elements.map(e => e.key), "fact", "citation", "connector"];
+  required.sort((x, y) => order.indexOf(x.item) - order.indexOf(y.item));
+
+  const names = lowercaseNames(draft).length;
+  const language = (Array.isArray(raw.language) ? raw.language : []).filter(x => x && text(x, "type"))
+    .map(x => ({ type: upperFirst(x.type.trim().replace(/[.:]$/, "")), hint: text(x, "hint") }))
+    .filter(x => !(names && repeatsNames(`${x.type} ${x.hint || ""}`)) && !isConnector(x.type)).slice(0, 4);
+  if (names) language.push({ type: "Capital letters", hint: `${namesHint(names)} ${NAMES_RULE}` });
+  if (enough) for (const c of wrong) language.push({ type: "Connectors", hint: misusedComment({ word: c.word }).what });
 
   return {
     strength: text(raw, "strength"),
     items,
     required: required.map(x => ({ label: CHECK_LABELS[x.item] || upperFirst(ELEMENT[x.item].short), what: x.what, hint: x.hint })),
-    language: (Array.isArray(raw.language) ? raw.language : []).filter(x => x && text(x, "type")).slice(0, 4)
-      .map(x => ({ type: upperFirst(x.type.trim().replace(/[.:]$/, "")), hint: text(x, "hint") })),
+    language,
     stronger: (Array.isArray(raw.stronger) ? raw.stronger : []).filter(x => typeof x === "string" && x.trim()).map(ensureEndPunct)
-      .concat(comments.filter(x => items[x.item] === "done").map(x => [x.what, x.hint].filter(Boolean).join(" "))).slice(0, 3)
+      .concat(comments.filter(x => optional(x) && !(x.item === "connector" && mentions(x, wrong))).map(x => (x.item === "connector" ? MORE_CONNECTORS : [x.what, x.hint].filter(Boolean).join(" ")))).slice(0, 3)
   };
 }
 
 export async function checkParagraph(para, text) {
   let lastError;
   for (let i = 0; i < 2; i++) {
-    try { return buildCheck(para, await callModel(CHECK_PROMPT, checkPrompt(para, text), 3000)); }
+    try { return buildCheck(para, await callModel(CHECK_PROMPT, checkPrompt(para, text), 3000), text); }
     catch (e) { lastError = e; console.error(`Check failed (try ${i + 1}):`, e); }
   }
   throw lastError;
