@@ -25,12 +25,13 @@ HOW TO WRITE A HINT
 - Guide, do not correct. A short question is often best, for example: "Where do these two numbers come from?" or "Are you contrasting ideas here, or adding one?"
 - NEVER write a corrected sentence, a model paragraph, or a sentence frame to copy.
 - If a figure is wrong, say which figure to check and in which source. Do NOT give the correct figure.
-- Use simple, clear language and no em dashes. End every sentence with ".", "!" or "?".
+- Use simple, clear language, American spelling and no em dashes. End every sentence with ".", "!" or "?".
 
 CITATIONS
 - Check every fact and figure taken from a source, one by one. If any has no citation, say so, quote the figure and name the source type.
 - For a wrong format, explain the rule with a pattern, never with the real names: "(Last name, year)" for one author, and the first author's last name with "et al." for three or more.
 - The exam documents contain no APA in-text citations to copy, so never tell students to look for one there.
+- The same fact can appear in more than one document. Accept a citation to any document that contains it, and never ask the student to change a citation that is already correct.
 - Never write out a real citation, such as an author with a year. Call the sources "the news article", "the research article" and "the infographic".
 - Do not state details about a source unless they are given in the source documents. The news article mentions programs without a budget, but gives no figure for this.
 
@@ -218,11 +219,15 @@ const upperFirst = t => t[0].toUpperCase() + t.slice(1);
 const listText = a => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
 
 // Comments about citations always go under citations, whatever part the AI filed them under.
-const isCitation = t => /\b(citations?|cited?|et al|APA)\b/i.test(t || "");
+// A comment that only mentions a citation at the end is about something else.
+const isCitation = t => /\b(citations?|cited?|et al|APA)\b/i.test((t || "").slice(0, 80));
+
+// Everyday joining words. They neither count as a connector nor cancel one out.
+const PLAIN = ["and", "or", "that", "which", "who", "if", "when", "to"];
 
 // Connectors the AI itself marked as having the wrong meaning.
 const misused = raw => (Array.isArray(raw.connectors) ? raw.connectors : [])
-  .filter(c => c && c.correct === false && typeof c.word === "string" && c.word.trim())
+  .filter(c => c && c.correct === false && typeof c.word === "string" && c.word.trim() && !PLAIN.includes(c.word.trim().toLowerCase()))
   .map(c => ({ word: c.word.trim(), paragraph: Number(c.paragraph) || null }));
 const misusedComment = c => ({
   what: `Look again at "${c.word}"${c.paragraph ? ` in paragraph ${c.paragraph}` : ""}. It may not show the right link between your ideas.`,
@@ -232,15 +237,14 @@ const misusedComment = c => ({
 // One connector is enough. Counts what the app can see and what the AI judged
 // correct, but never one that is used with the wrong meaning.
 const isConnector = t => /\b(connectors?|(linking|connecting|transition) words?)\b/i.test(t || "");
-const PLAIN = ["and", "or", "that", "which", "who", "if", "when", "to"];
 function hasConnector(text, connectors) {
   const low = text.toLowerCase();
   const list = (Array.isArray(connectors) ? connectors : []).filter(c => c && typeof c.word === "string")
     .map(c => ({ word: c.word.trim().toLowerCase(), correct: c.correct }))
-    .filter(c => c.word && low.includes(c.word));
-  const wrong = list.filter(c => c.correct === false).length;
+    .filter(c => c.word && !PLAIN.includes(c.word) && low.includes(c.word));
+  const wrong = list.filter(c => c.correct === false && countConnectors(`${c.word},`)).length;
   return countConnectors(text) > wrong
-    || list.some(c => c.correct === true && !PLAIN.includes(c.word) && c.word !== "next");
+    || list.some(c => c.correct === true && c.word !== "next");
 }
 const MISSING_CONNECTOR = "Which word could show how two of your ideas are linked?";
 const MORE_CONNECTORS = "You already have a connector here, so this part is complete. Another one could help your ideas flow.";
@@ -393,11 +397,13 @@ export function buildCheck(para, raw, draft) {
     return [e.key, v];
   }));
   const text = (x, k) => (typeof x[k] === "string" && x[k].trim() ? ensureEndPunct(x[k]) : null);
-  const comments = (Array.isArray(raw.required) ? raw.required : [])
-    .filter(x => x && text(x, "what") && (items[x.item] || CHECK_LABELS[x.item]))
-    .map(x => ({ item: isCitation(x.what) ? "citation" : isConnector(x.what) ? "connector" : x.item, what: text(x, "what"), hint: text(x, "hint") }));
   const wrong = misused(raw);
   const enough = hasConnector(draft, raw.connectors);
+  const comments = (Array.isArray(raw.required) ? raw.required : [])
+    .filter(x => x && text(x, "what") && (items[x.item] || CHECK_LABELS[x.item]))
+    .map(x => ({ item: isCitation(x.what) ? "citation" : isConnector(x.what) ? "connector" : x.item, what: text(x, "what"), hint: text(x, "hint") }))
+    // If the only connector is misused, "there is no connector" would be wrong.
+    .filter(x => !(x.item === "connector" && !enough && wrong.length && !mentions(x, wrong)));
   if (!enough) {
     if (!comments.some(x => x.item === "connector")) {
       comments.push({ item: "connector", ...(wrong.length ? misusedComment({ word: wrong[0].word }) : { what: "Every paragraph needs at least one connector.", hint: MISSING_CONNECTOR }) });
