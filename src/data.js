@@ -67,8 +67,8 @@ export const PARAGRAPHS = [
         full: "At least one clear campaign message.",
         ask: "What is the main thing you want your audience to remember?" },
       { key: "p3_channels", label: "One or two communication channels, and why they suit the audience", short: "channels",
-        full: "One or two channels AND why they suit the audience.",
-        ask: "Why is this channel a good way to reach your audience?" },
+        full: "5 = one or two channels, EACH with a reason that links a specific feature of that channel to the audience or the campaign, such as Instagram Stories used for polls and quizzes about healthy habits. 3 to 4 = the reason is relevant to the audience but general and could fit many channels, such as 'because teenagers are there all day' or 'short videos are good for them' (4 if one of two channels has a specific feature, or if there are two relevant general reasons; otherwise 3). 1 to 2 = channels listed with no real reason, or with one like 'because everybody uses it'. 0 = no channel. Being short or simple is fine, but a general reason is never 5, and it makes this item 'partly' in a quick check. When the reason is general, say that it is a good start but could fit many channels, never that there is no reason. Do not suggest a feature to the student.",
+        ask: "What can this channel do that others can't?" },
       { key: "p3_impact", label: "The expected impact or outcome", short: "expected impact",
         full: "A specific result that people could check later. A vague result, such as people being healthier or happier, earns 2.",
         ask: "What exactly will change, for whom, and by when?" }
