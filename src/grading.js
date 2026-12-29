@@ -1,6 +1,6 @@
 // Prompts, API calls and score handling.
 import { ALL_CONNECTORS, PARAGRAPHS, CATEGORY, TASK, NEWS, RESEARCH, INFOGRAPHIC } from "./data.js";
-import { countConnectors, countWords, ensureEndPunct, extractJson, lowercaseNames } from "./lib.js";
+import { countConnectors, countWords, ensureEndPunct, escapeRegex, extractJson, lowercaseNames } from "./lib.js";
 
 const GRADER_URL = "https://writing-app-logger.vercel.app/api/grade";
 const MODEL = "claude-sonnet-4-6";
@@ -32,6 +32,7 @@ CITATIONS
 - For a wrong format, explain the rule with a pattern, never with the real names: "(Last name, year)" for one author, and the first author's last name with "et al." for three or more.
 - The exam documents contain no APA in-text citations to copy, so never tell students to look for one there.
 - The same fact can appear in more than one document. Accept a citation to any document that contains it, and never ask the student to change a citation that is already correct.
+- First fill in the "citations" list: every fact or figure that comes from a source, and every citation, with the student's exact words. Look at the whole sentence before you say a citation is missing, and at the exact letters before you say a format is wrong. Write comments only about the problems in that list. Facts that the student did not use need no citation.
 - Never write out a real citation, such as an author with a year. Call the sources "the news article", "the research article" and "the infographic".
 - Do not state details about a source unless they are given in the source documents. The news article mentions programs without a budget, but gives no figure for this.
 
@@ -46,7 +47,7 @@ LANGUAGE
 - Name the TYPE of error and say where to look or about how many to find, for example: "Check your verb forms: find three verbs that do not match their subject." Do NOT give the corrections.
 - One comment for each type, the most frequent first. Look for: subject and verb agreement, verb forms and tenses, prepositions, articles, singular and plural, comparisons, word choice, spelling, capital letters and apostrophes, punctuation and run-on sentences, and informal language.
 - First fill in the "errors" list with the exact words, the correction and the type. Students never see this list. Then write the hints only from that list, and check that each hint matches its correction.
-- Check capital letters word by word: names of countries, cities, nationalities, languages, organizations, apps and websites, days and months, and the word "I". For example, "israel", "instagram" and "facebook" are errors.
+- Check capital letters word by word: names of countries, cities, nationalities, languages, organizations, apps and websites, days and months, and the word "I". For example, "israel" and "instagram" are errors, but "Israel" and "Instagram" are correct. If every name already has its capital letter, say nothing about capital letters.
 - Use the right name for each type. For example, "worst" instead of "worse" is a comparison error, not a verb error.
 - Say what to look at. Do not explain the correction (for example, do not say whether something should be one word or two). Leave out any hint you are not sure about.
 - Only report errors that are really there. Never say a full stop or capital letter is missing unless you have checked.`;
@@ -71,6 +72,7 @@ MARKING RULES
 - Be generous. These are second-language students writing in exam conditions. Give 5 when the element is complete, even if it is short or simple.
 - Language and citation errors affect only the language and references marks, not the paragraph marks.
 - Do not deduct because an idea "could go deeper", or for length. No word count was set.
+- Take a point off only when you can name the REQUIRED part that is missing, unclear or wrong. A second reason, a broader reason or more detail is never required: that is an optional idea, and the element still gets 5.
 - Paragraphs 3 and 4 ask for the student's OWN campaign ideas. Accept any sensible audience, message, channel, challenge or solution, and never mark down an idea because you would choose a different one.
 - An element may be credited if it appears in a different paragraph, but then give at most 4 and say where it belongs.
 - The sources measure different groups, so these are NOT contradictions: "one in five children aged 6 to 9" (news) and "7.7% at age 7" (research); "28% of adults have obesity" and "nearly 60% are overweight or obese".
@@ -83,7 +85,7 @@ If one passage is dramatically more advanced than the rest, set "voiceConcern" t
 ${SHARED_RULES}
 
 THE PARTS OF YOUR FEEDBACK
-- "connectors" and "errors": your private working. List every connector, and up to 15 of the clearest language errors. The app never shows these.
+- "citations", "connectors" and "errors": your private working. List every source fact and citation, every connector, and up to 15 of the clearest language errors. The app never shows these.
 - "strengths": one specific strength for each paragraph, about something the student really did, for example: "Your audience and channels are clear and fit well together." Never invent one. If there is truly none, use null.
 - "issues": the REQUIRED comments. Give one for EVERY element you marked below 5. For references, give one for each kind of problem (wrong format, missing citations). For language, give 3 to 5, one for each type of error, plus one for each misused connector if there is one. List the issues in the order of the rubric.
 - "stronger": 0 to 4 OPTIONAL ideas for the whole report. They must not repeat a required comment.
@@ -92,6 +94,7 @@ THE PARTS OF YOUR FEEDBACK
 
 Respond with VALID JSON ONLY, no markdown fences:
 {
+  "citations": [ { "quote": "<the student's exact words, max 8 words>", "problem": "<none | missing | format>" } ],
   "connectors": [ { "word": "<connector>", "paragraph": <1-4>, "relation": "<how the two ideas are really related>", "correct": <true or false> } ],
   "errors": [ { "text": "<max 5 words>", "correction": "<max 5 words>", "type": "<type>" } ],
   "scores": { ${ELEMENTS.map(e => `"${e.key}": <0-5>`).join(", ")}, "references": <0-5>, "language": <0-15> },
@@ -114,7 +117,7 @@ In paragraphs 3 and 4, accept any sensible campaign idea of the student's own.
 ${SHARED_RULES}
 
 THE PARTS OF YOUR FEEDBACK
-- "connectors" and "errors": your private working. List every connector, and up to 10 language errors. The app never shows these.
+- "citations", "connectors" and "errors": your private working. List every source fact and citation, every connector, and up to 10 language errors. The app never shows these.
 - "strength": one specific thing the student did well in this paragraph. Never invent one. If there is truly none, use null.
 - "items": EVERY rubric item listed for this paragraph, each marked "done", "partly" or "missing".
 - "required": one comment for each item that is "partly" or "missing", plus one for each of these if it applies: "citation" (one for wrong format and one for missing citations), "connector" (the paragraph has none, or one is misused). A wrong figure makes its rubric item "partly", so comment on it under that item. Use "fact" only for a wrong figure that fits no item. There is no limit, but do not repeat yourself. Follow the order of the rubric items.
@@ -123,6 +126,7 @@ THE PARTS OF YOUR FEEDBACK
 
 Respond with VALID JSON ONLY, no markdown fences:
 {
+  "citations": [ { "quote": "<the student's exact words, max 8 words>", "problem": "<none | missing | format>" } ],
   "connectors": [ { "word": "<connector>", "relation": "<how the two ideas are really related>", "correct": <true or false> } ],
   "errors": [ { "text": "<max 5 words>", "correction": "<max 5 words>", "type": "<type>" } ],
   "strength": "<max 20 words, or null>",
@@ -256,6 +260,64 @@ const NAMES_RULE = "Think about countries, organizations, apps and the word \"I\
 // An AI comment on capitals is dropped when the app has its own, unless it is about how sentences start.
 const repeatsNames = t => /capital|lowercase/i.test(t) && !/sentence|start|begin/i.test(t);
 
+// ── CHECKING THE AI'S CLAIMS ────────────────────────────────────────────────
+// The AI sometimes reports errors that are not there, above all in strong
+// reports. Nothing is shown or marked down unless the student's text confirms it.
+const plain = t => String(t || "").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
+const YEAR_CITED = /\d{4}[a-z]?\)/;
+const GOOD_CITATIONS = [NEWS.citation, RESEARCH.citation, ...INFOGRAPHIC.points.map(p => p.citation)]
+  .map(c => c.replace(/[()]/g, "").split(/, (?=\d{4})/))
+  .map(([name, year]) => new RegExp(`[(;] ?${escapeRegex(name)}, ${year}[a-z]?[);]|(?<![A-Z][a-z]+ )${escapeRegex(name)} \\(${year}[a-z]?\\)`));
+
+// The whole sentence around a position, without stopping at "31.2" or "et al.".
+function sentenceAt(text, pos) {
+  const ends = [...text.matchAll(/(?<!et al)[.!?]+\s+(?=[A-Z"'])/g)].map(m => m.index + m[0].length);
+  const from = ends.filter(e => e <= pos).pop() || 0;
+  return text.slice(from, ends.find(e => e > pos) || text.length);
+}
+
+// Problems with citations that the text confirms, or null if the AI gave no list.
+function citationProblems(raw, comments, draft) {
+  if (!Array.isArray(raw.citations)) return null;
+  const text = plain(draft);
+  const low = text.toLowerCase();
+  const find = quote => {
+    const q = plain(quote).replace(/^["'.\s]+|["'.\s]+$/g, "").toLowerCase();
+    if (q && low.includes(q)) return { pos: low.indexOf(q), len: q.length };
+    const figure = (q.match(/\d+(?:\.\d+)?%|\d+\.\d+/g) || []).find(f => low.includes(f));
+    return figure ? { pos: low.indexOf(figure), len: figure.length } : null;
+  };
+  const claims = raw.citations.filter(c => c && ["missing", "format"].includes(c.problem))
+    // Figures that only appear in the comments are checked too.
+    .concat(comments.flatMap(c => (c.match(/\d+(?:\.\d+)?%|\d+\.\d+/g) || []).map(quote => ({ quote, problem: "missing" }))));
+  const seen = new Set();
+  return claims.filter(c => {
+    const at = find(c.quote);
+    if (!at) return false;
+    const sentence = sentenceAt(text, at.pos);
+    const real = c.problem === "missing"
+      ? !YEAR_CITED.test(sentence)
+      : !GOOD_CITATIONS.some(re => re.test(text.slice(Math.max(0, at.pos - 15), at.pos + at.len + 2)));
+    const key = `${c.problem}|${c.problem === "missing" ? sentence : at.pos}`;
+    return real && !seen.has(key) && seen.add(key);
+  });
+}
+const saysMissing = t => /\b(no|without|missing|lacks?|needs?|uncited|not cited)\b/i.test(t) && !/et al|format|first name|author/i.test(t);
+const confirmed = (comment, problems) => !problems || problems.some(p => (p.problem === "missing") === saysMissing(comment));
+
+// Language errors whose exact words really are in the text, or null if the AI gave no list.
+function realErrors(raw, draft) {
+  if (!Array.isArray(raw.errors)) return null;
+  const text = plain(draft);
+  return raw.errors.filter(e => e && plain(e.text) && plain(e.text) !== plain(e.correction) && text.includes(plain(e.text)));
+}
+// Is a comment about capital letters backed up by the text?
+function capitalsWrong(draft, errors) {
+  return lowercaseNames(draft).length > 0 || /(^|(?<!et al)[.!?]\s+)[a-z]/.test(plain(draft))
+    || (errors || []).some(e => plain(e.text).toLowerCase() === plain(e.correction).toLowerCase());
+}
+const onlyCapitals = t => /capital|lowercase/i.test(t) && !/apostrophe|spelling|punctuation/i.test(t);
+
 // Turns the raw grader reply into the marks the student sees. All totals are
 // added up here, so they always match the rubric.
 export function buildFeedback(raw, texts, { sampleAllowed }) {
@@ -277,8 +339,6 @@ export function buildFeedback(raw, texts, { sampleAllowed }) {
   const split = PARAGRAPHS.filter(p => /\n/.test(texts[p.key].trim()));
   scores.presentation = split.length ? 3 : 5;
 
-  const totalScore = Object.values(scores).reduce((a, b) => a + b, 0);
-
   // A comment is required only if its part of the rubric really lost points.
   // Comments on parts with full marks become optional ideas instead.
   const lost = i => (i.element ? 5 - elements[i.element] : CATEGORY[i.category].max - scores[i.category]);
@@ -295,9 +355,30 @@ export function buildFeedback(raw, texts, { sampleAllowed }) {
   const wrong = misused(raw);
   const byPara = Object.fromEntries(PARAGRAPHS.map(p => [p.key, (Array.isArray(raw.connectors) ? raw.connectors : []).filter(c => c && Number(c.paragraph) === p.num)]));
   const without = PARAGRAPHS.filter(p => !hasConnector(texts[p.key], byPara[p.key]));
+  const names = PARAGRAPHS.map(p => ({ num: p.num, n: lowercaseNames(texts[p.key]).length })).filter(x => x.n);
+
+  // Marks and comments must match what is really in the text.
+  const report = PARAGRAPHS.map(p => texts[p.key]).join("\n");
+  const said = i => `${i.what} ${i.hint || ""}`;
+  const problems = citationProblems(raw, all.filter(i => i.category === "references").map(said), report);
+  if (problems && YEAR_CITED.test(report)) {
+    if (!problems.length) scores.references = 5;
+    else if (problems.length === 1) scores.references = Math.max(scores.references, 4);
+  }
+  const errors = realErrors(raw, report);
+  if (errors) {
+    const count = errors.length + names.reduce((sum, x) => sum + x.n, 0) + wrong.length + without.length;
+    // Two or fewer means "few errors" in the rubric. A much lower mark suggests an incomplete list, so it stays.
+    if (count <= 2 && scores.language >= 10) scores.language = Math.max(scores.language, count ? 13 : 15);
+  }
+  const totalScore = Object.values(scores).reduce((a, b) => a + b, 0);
+  const invented = i => (i.category === "references" && !confirmed(i.what, problems))
+    || (i.category === "language" && onlyCapitals(said(i)) && !capitalsWrong(report, errors));
+
   const aboutConnectors = i => i.category === "language" && isConnector(`${i.what} ${i.hint || ""}`);
   const extra = all.filter(i => aboutConnectors(i) && !mentions(i, wrong));
-  const issues = all.filter(i => lost(i) > 0 && !extra.includes(i));
+  const doubtful = all.filter(invented);
+  const issues = all.filter(i => lost(i) > 0 && !extra.includes(i) && !doubtful.includes(i));
 
   // Students never lose points without seeing why.
   for (const e of ELEMENTS) {
@@ -312,7 +393,6 @@ export function buildFeedback(raw, texts, { sampleAllowed }) {
   if (scores.language < 15 && !has("language")) {
     issues.push({ category: "language", what: "There are some language errors in the report.", hint: "Read each sentence aloud, and check verbs, capital letters and connectors." });
   }
-  const names = PARAGRAPHS.map(p => ({ num: p.num, n: lowercaseNames(texts[p.key]).length })).filter(x => x.n);
   if (scores.language < CATEGORY.language.max) {
     for (const c of wrong) {
       if (!issues.some(i => i.category === "language" && mentions(i, [c]))) issues.push({ category: "language", ...misusedComment(c) });
@@ -354,7 +434,7 @@ export function buildFeedback(raw, texts, { sampleAllowed }) {
       const num = Number((`${i.what} ${i.hint || ""}`.match(/paragraph (\d)/i) || [])[1]);
       return without.some(p => p.num === num) ? {} : { category: `p${num}`, what: MORE_CONNECTORS };
     }))
-    .concat(all.filter(i => lost(i) <= 0 && !extra.includes(i)).map(i => ({ category: i.category, what: [i.what, i.hint].filter(Boolean).join(" ") })))
+    .concat(all.filter(i => lost(i) <= 0 && !extra.includes(i) && !doubtful.includes(i)).map(i => ({ category: i.category, what: [i.what, i.hint].filter(Boolean).join(" ") })))
     .filter(x => PARA_KEYS.includes(x.category));
   if (split.length) {
     issues.push({
@@ -404,6 +484,11 @@ export function buildCheck(para, raw, draft) {
     .map(x => ({ item: isCitation(x.what) ? "citation" : isConnector(x.what) ? "connector" : x.item, what: text(x, "what"), hint: text(x, "hint") }))
     // If the only connector is misused, "there is no connector" would be wrong.
     .filter(x => !(x.item === "connector" && !enough && wrong.length && !mentions(x, wrong)));
+  const problems = citationProblems(raw, comments.filter(x => x.item === "citation").map(x => `${x.what} ${x.hint || ""}`), draft);
+  for (let i = comments.length - 1; i >= 0; i--) {
+    if (comments[i].item === "citation" && !confirmed(comments[i].what, problems)) comments.splice(i, 1);
+  }
+  const capitals = capitalsWrong(draft, realErrors(raw, draft));
   if (!enough) {
     if (!comments.some(x => x.item === "connector")) {
       comments.push({ item: "connector", ...(wrong.length ? misusedComment({ word: wrong[0].word }) : { what: "Every paragraph needs at least one connector.", hint: MISSING_CONNECTOR }) });
@@ -426,6 +511,7 @@ export function buildCheck(para, raw, draft) {
   const names = lowercaseNames(draft).length;
   const language = (Array.isArray(raw.language) ? raw.language : []).filter(x => x && text(x, "type"))
     .map(x => ({ type: upperFirst(x.type.trim().replace(/[.:]$/, "")), hint: text(x, "hint") }))
+    .filter(x => capitals || !onlyCapitals(`${x.type} ${x.hint || ""}`))
     .filter(x => !(names && repeatsNames(`${x.type} ${x.hint || ""}`)) && !isConnector(x.type)).slice(0, 4);
   if (names) language.push({ type: "Capital letters", hint: `${namesHint(names)} ${NAMES_RULE}` });
   if (enough) for (const c of wrong) language.push({ type: "Connectors", hint: misusedComment({ word: c.word }).what });
